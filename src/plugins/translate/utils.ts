@@ -97,7 +97,40 @@ export async function translate(kind: "received" | "sent", text: string): Promis
     }
 }
 
+const OKAZURI_TRANSLATE_URL = "https://okazuri.nae.quest/api/v1/google/translate";
+
+interface OkazuriData {
+    from: string;
+    to: string;
+    translation: string;
+}
+
+// okazuri-search-api: Google Translate's Advanced (Gemini) model, Japanese <-> English only.
+async function okazuriTranslate(text: string, targetLang: string): Promise<TranslationValue | null> {
+    try {
+        const res = await fetch(OKAZURI_TRANSLATE_URL + "?" + new URLSearchParams({ q: text }));
+        if (!res.ok) return null;
+
+        const { from, to, translation }: OkazuriData = await res.json();
+        // the server picks the direction from the text; only use it when it is the one that was asked for
+        if (to !== targetLang || !translation) return null;
+
+        return {
+            sourceLanguage: GoogleLanguages[from] ?? from,
+            text: translation
+        };
+    } catch {
+        return null;
+    }
+}
+
 async function googleTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue> {
+    if ((targetLang === "en" || targetLang === "ja") && (sourceLang === "auto" || sourceLang === "en" || sourceLang === "ja")) {
+        const result = await okazuriTranslate(text, targetLang);
+        if (result) return result;
+    }
+
+    // other language pairs, or okazuri is unavailable: the classic Google endpoint
     const url = "https://translate-pa.googleapis.com/v1/translate?" + new URLSearchParams({
         "params.client": "gtx",
         "dataTypes": "TRANSLATION",
