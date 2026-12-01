@@ -58,6 +58,7 @@ export const getLanguages = () => {
     }
     switch (settings.store.service) {
         case "google":
+        case "google-advanced":
             return GoogleLanguages;
         case "kagi":
             return KagiLanguages;
@@ -67,8 +68,10 @@ export const getLanguages = () => {
 };
 
 export async function translate(kind: "received" | "sent", text: string): Promise<TranslationValue> {
-    const translate = IS_WEB ? googleTranslate : (() => {
+    const translate = IS_WEB ? googleAdvancedTranslate : (() => {
         switch (settings.store.service) {
+            case "google-advanced":
+                return googleAdvancedTranslate;
             case "google":
                 return googleTranslate;
             case "kagi":
@@ -105,7 +108,8 @@ interface OkazuriData {
     translation: string;
 }
 
-// okazuri-search-api: Google Translate's Advanced (Gemini) model, Japanese <-> English only.
+// okazuri-search-api: Google Translate's Advanced (Gemini) model, for any pair of languages of Google Translate.
+// null when it did not answer (the caller falls back to the classic one).
 async function okazuriTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue | null> {
     try {
         // save=off: the server does not keep what was translated
@@ -113,8 +117,8 @@ async function okazuriTranslate(text: string, sourceLang: string, targetLang: st
         if (!res.ok) return null;
 
         const { from, to, translation }: OkazuriData = await res.json();
-        // the server picks the direction from the text; only use it when it is the one that was asked for
-        if (to !== targetLang || !translation) return null;
+        // a server that does not know from/to (an old one) picks the direction from the text: only use the answer for the language that was asked
+        if (!translation || to?.toLowerCase() !== targetLang.toLowerCase()) return null;
 
         return {
             sourceLanguage: GoogleLanguages[from] ?? from,
@@ -125,13 +129,12 @@ async function okazuriTranslate(text: string, sourceLang: string, targetLang: st
     }
 }
 
-async function googleTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue> {
-    if ((targetLang === "en" || targetLang === "ja") && (sourceLang === "auto" || sourceLang === "en" || sourceLang === "ja")) {
-        const result = await okazuriTranslate(text, sourceLang, targetLang);
-        if (result) return result;
-    }
+// Google Translate (Advanced): okazuri.nae.quest, and the classic Google Translate when it does not answer.
+async function googleAdvancedTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue> {
+    return await okazuriTranslate(text, sourceLang, targetLang) ?? await googleTranslate(text, sourceLang, targetLang);
+}
 
-    // other language pairs, or okazuri is unavailable: the classic Google endpoint
+async function googleTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue> {
     const url = "https://translate-pa.googleapis.com/v1/translate?" + new URLSearchParams({
         "params.client": "gtx",
         "dataTypes": "TRANSLATION",

@@ -52,7 +52,8 @@ export const settings = definePluginSettings({
         description: IS_WEB ? "Translation provider (not available on web)" : "Translation provider",
         hidden: IS_WEB,
         options: [
-            { label: "Google Translate", value: "google", default: true },
+            { label: "Google Translate (Advanced)", value: "google-advanced", default: true },
+            { label: "Google Translate (Classic)", value: "google" },
             { label: "DeepL Free — API key required", value: "deepl" },
             { label: "DeepL Pro — API key required", value: "deepl-pro" },
             { label: "Kagi Translate — API key required", value: "kagi" }
@@ -100,7 +101,7 @@ export const settings = definePluginSettings({
 }>();
 
 export function resetLanguageDefaults() {
-    if (IS_WEB || settings.store.service === "google" || settings.store.service === "kagi") {
+    if (IS_WEB || settings.store.service === "google" || settings.store.service === "google-advanced" || settings.store.service === "kagi") {
         settings.store.receivedInput = "auto";
         settings.store.receivedOutput = "en";
         settings.store.sentInput = "auto";
