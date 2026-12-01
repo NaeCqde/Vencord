@@ -68,7 +68,7 @@ export const getLanguages = () => {
 };
 
 export async function translate(kind: "received" | "sent", text: string): Promise<TranslationValue> {
-    const translate = IS_WEB ? googleAdvancedTranslate : (() => {
+    const translate = IS_WEB ? googleTranslate : (() => {
         switch (settings.store.service) {
             case "google-advanced":
                 return googleAdvancedTranslate;
