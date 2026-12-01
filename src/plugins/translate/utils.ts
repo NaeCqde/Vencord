@@ -106,9 +106,10 @@ interface OkazuriData {
 }
 
 // okazuri-search-api: Google Translate's Advanced (Gemini) model, Japanese <-> English only.
-async function okazuriTranslate(text: string, targetLang: string): Promise<TranslationValue | null> {
+async function okazuriTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue | null> {
     try {
-        const res = await fetch(OKAZURI_TRANSLATE_URL + "?" + new URLSearchParams({ q: text }));
+        // save=off: the server does not keep what was translated
+        const res = await fetch(OKAZURI_TRANSLATE_URL + "?" + new URLSearchParams({ q: text, from: sourceLang, to: targetLang, save: "off" }));
         if (!res.ok) return null;
 
         const { from, to, translation }: OkazuriData = await res.json();
@@ -126,7 +127,7 @@ async function okazuriTranslate(text: string, targetLang: string): Promise<Trans
 
 async function googleTranslate(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue> {
     if ((targetLang === "en" || targetLang === "ja") && (sourceLang === "auto" || sourceLang === "en" || sourceLang === "ja")) {
-        const result = await okazuriTranslate(text, targetLang);
+        const result = await okazuriTranslate(text, sourceLang, targetLang);
         if (result) return result;
     }
 
