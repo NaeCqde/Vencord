@@ -155,8 +155,27 @@ async function googleTranslate(text: string, sourceLang: string, targetLang: str
 
     return {
         sourceLanguage: GoogleLanguages[sourceLanguage] ?? sourceLanguage,
-        text: translation
+        text: restoreLineBreaks(text, translation)
     };
+}
+
+/**
+ * Google's classic endpoint answers each line of the input as its own paragraph and joins
+ * them with a blank line, so a message of 3 lines comes back with 5 line breaks. Divide
+ * every run of line breaks by the same amount the input's runs were stretched by, so the
+ * message keeps the shape it was written in. Answers that are not stretched are left alone.
+ */
+function restoreLineBreaks(input: string, output: string): string {
+    if (!output?.includes("\n") || !input.includes("\n")) return output;
+    if (countLineBreaks(output) <= countLineBreaks(input)) return output;
+
+    return output.replace(/\n{2,}/g, run => "\n".repeat(Math.ceil(run.length / 2)));
+}
+
+function countLineBreaks(text: string): number {
+    let count = 0;
+    for (const char of text) if (char === "\n") count++;
+    return count;
 }
 
 function fallbackToGoogle(text: string, sourceLang: string, targetLang: string): Promise<TranslationValue> {
